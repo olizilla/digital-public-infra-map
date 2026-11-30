@@ -7,8 +7,9 @@
 // again itself, and the pull request's preview is the one that counts, which the page says.
 // The page is static and unlinked, and kept from search engines like the edit pages: noindex (src/layouts/Edit.astro), robots.txt, and
 // the sitemap's filter (astro.config.mjs). The addresses that are taken (a post, an entry's landing page, a folder of images) are in
-// the page as JSON, made at build time, so it can say that the import would refuse a title; the browser does the rest
-// (src/components/blog/preview.ts). It sits among the posts, so no post can be called `new`.
+// the element's attributes, made at build time, so it can say that the import would refuse a title; the browser does the rest, in the custom
+// element <blog-preview> (src/components/blog/preview.ts), which draws the post's header, the index entry and the share card from the
+// <template>s below, each rendered from the real component. It sits among the posts, so no post can be called `new`.
 import fs from 'node:fs'
 import path from 'node:path'
 import Edit from '../../layouts/Edit.astro'
@@ -26,7 +27,6 @@ const taken = [...new Set([
   ...names('src/content/links').map(name => name.replace(/\.md$/, '')),
   ...names('public/blog')
 ])].sort()
-// JSON in a script element must not be able to close it
 // the entry the index shows, with placeholders that the script fills in
 const entry: Insight = { id: 'preview', kind: 'post', title: 'Title', date: '2026', description: 'Description', authors: ['Author'], href: '#', external: false, publisher: HOME, pinned: false, links: [] }
 const site = (Astro.site ?? new URL('https://dpimap.org')).origin
@@ -34,7 +34,6 @@ const site = (Astro.site ?? new URL('https://dpimap.org')).origin
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`
 // the fields' placeholders, which the example post shows until the fields are filled in (src/components/blog/preview.ts)
 const placeholders = { authors: 'Ada Lovelace, Grace Hopper', date: '2026-12-01' }
-const json = JSON.stringify({ taken, repository, site }).replace(/</g, '\\u003c')
 ---
 
 <Edit title="Preview a blog post">
@@ -47,6 +46,7 @@ const json = JSON.stringify({ taken, repository, site }).replace(/</g, '\\u003c'
 
     <noscript><p class="callout max-w-[44rem]">This page needs JavaScript to fetch and convert the doc. You can still <a class="ul" href={`${repository}/issues/new?template=blog-post.yml`} target="_blank" rel="noopener">open the issue form</a>.</p></noscript>
 
+    <blog-preview class="block" data-taken={JSON.stringify(taken)} data-repository={repository} data-site={site}>
     <div class="grid gap-8 wide:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] items-start" id="blog-preview">
       <section class="side-card bg-white wide:sticky wide:top-4" aria-label="The post">
         <form class="side-body grid gap-3 bg-white" id="blog" novalidate autocomplete="off">
@@ -95,16 +95,18 @@ const json = JSON.stringify({ taken, repository, site }).replace(/</g, '\\u003c'
         </form>
       </section>
 
-      <section class="min-w-0" aria-label="The preview">
-        <!-- empty until a doc is fetched: the note above and the example say to paste a link -->
-        <p class="text-sm text-secondary empty:hidden" role="status" data-status></p>
-        <div class="callout max-w-[44rem] mt-3" role="alert" hidden data-problem></div>
-        <details class="side-card bg-white max-w-[44rem] mt-3 scroll-mt-4" id="preview-details" hidden data-notes>
+      <!-- a grid, so that its first visible part (a problem, the details or the example) starts at the form card's top, and the rest are a gap apart -->
+      <section class="grid min-w-0 content-start gap-3" aria-label="The preview">
+        <div class="callout max-w-[44rem]" role="alert" hidden data-problem></div>
+        <details class="side-card bg-white max-w-[44rem] scroll-mt-4" id="preview-details" hidden data-notes>
           <summary class="flex items-center gap-2.5 px-4 py-2.5 cursor-pointer">
             <span class="text-title leading-5.5 font-semibold text-strong">Preview details</span>
             <span class="rounded-md border px-2 py-px text-xs font-semibold" data-badge></span>
           </summary>
           <div class="side-body grid gap-5 border-t border-line bg-white text-ui text-strong">
+            <!-- empty until a doc is fetched: the note above and the example say to paste a link; then what is happening, and the time of the preview -->
+            <p class="text-ui text-secondary empty:hidden" role="status" data-status></p>
+            <div class="grid gap-5" data-details-body>
             <section class="grid gap-1" hidden data-todo-box>
               <h2 class="text-ui font-semibold text-amber-800">To do before merging</h2>
               <ul class="grid gap-1 list-disc pl-5 text-amber-800" data-todo-list></ul>
@@ -112,30 +114,19 @@ const json = JSON.stringify({ taken, repository, site }).replace(/</g, '\\u003c'
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1" data-facts></dl>
             <section class="grid gap-1.5">
               <h2 class="text-ui font-semibold text-strong">In the blog index, /blog/</h2>
-              <div class="pointer-events-none rounded-md border border-line bg-white px-3 py-1" data-index-card>
-                <section class="ins-year">
-                  <h3 class="ins-year-label" data-index-year>2026</h3>
-                  <ol class="ins-list"><InsightEntry entry={entry} /></ol>
-                </section>
-              </div>
+              <div data-index-slot></div>
             </section>
             <section class="grid gap-1.5">
               <h2 class="text-ui font-semibold text-strong">When the link is shared</h2>
-              <article class="max-w-[26rem] overflow-hidden rounded-xl border border-line bg-white" data-share-card>
-                <img src="/map/preview.png" alt="" class="block aspect-[1200/630] w-full border-b border-line bg-zinc-100 object-cover" />
-                <div class="grid gap-0.5 px-3.5 py-3">
-                  <span class="text-xs text-muted" data-share-domain></span>
-                  <span class="font-semibold text-ink" data-share-title></span>
-                  <span class="line-clamp-2 text-sm text-secondary" data-share-description></span>
-                </div>
-              </article>
+              <div data-share-slot></div>
               <p class="max-w-[44rem] text-xs leading-4.5 text-muted" data-description-hint></p>
             </section>
+            </div>
           </div>
         </details>
         <!-- before a doc is loaded, and when one can't be: an example post, in the Post layout's classes but muted and dashed,
              saying how each part of a doc becomes part of the post -->
-        <article class="post relative max-w-2xl mt-0 rounded-xl border-2 border-dashed border-line px-5 pt-4 pb-6" aria-labelledby="example-title" data-example>
+        <article class="post relative max-w-2xl rounded-xl border-2 border-dashed border-line px-5 pt-4 pb-6" aria-labelledby="example-title" data-example>
           <!-- <p class="mb-2"><span class="rounded-md border border-line bg-zinc-50 px-2 py-px text-xs font-semibold text-secondary">Example</span></p> -->
           <!-- muted, apart from the one thing to learn: the Heading 1 menu path, set apart in a soft yellow (not the callout's teal, which the page's own note uses) -->
           <header class="post-head opacity-60">
@@ -164,21 +155,41 @@ const json = JSON.stringify({ taken, repository, site }).replace(/</g, '\\u003c'
         </article>
         <!-- the post as the site shows it: the Post layout's own header and classes -->
         <article class="post max-w-2xl pt-6 pb-10" hidden data-post>
-          <PostHeader title="Title" kind="post" date="2026-01-01" authors={['Author']} />
           <div class="prose" data-body></div>
         </article>
-        <details class="max-w-[44rem] mt-6 text-ui text-secondary" hidden data-markdown>
+        <details class="max-w-[44rem] text-ui text-secondary" hidden data-markdown>
           <summary class="cursor-pointer text-strong">The post’s file, as the pull request will have it</summary>
           <textarea class:list={[inputClass, 'mt-2 h-72 font-mono text-xs! leading-4!']} readonly aria-label="The post’s file" data-markdown-text></textarea>
         </details>
       </section>
     </div>
-    <script type="application/json" id="blog-data" set:html={json}></script>
+
+    <!-- what the element copies each time it draws a post: the post's header, its entry in the blog index (in its year's layout) and its share
+         card (the tags Layout.astro writes), each rendered from the real component with placeholders that the element fills in -->
+    <template data-template="post-head"><PostHeader title="Title" kind="post" date="2026-01-01" authors={['Author']} /></template>
+    <template data-template="index-card">
+      <div class="pointer-events-none rounded-md border border-line bg-white px-3 py-1" data-index-card>
+        <section class="ins-year">
+          <h3 class="ins-year-label" data-index-year>2026</h3>
+          <ol class="ins-list"><InsightEntry entry={entry} /></ol>
+        </section>
+      </div>
+    </template>
+    <template data-template="share-card">
+      <article class="max-w-[26rem] overflow-hidden rounded-xl border border-line bg-white" data-share-card>
+        <img src="/map/preview.png" alt="" class="block aspect-[1200/630] w-full border-b border-line bg-zinc-100 object-cover" />
+        <div class="grid gap-0.5 px-3.5 py-3">
+          <span class="text-xs text-muted" data-share-domain></span>
+          <span class="font-semibold text-ink" data-share-title></span>
+          <span class="line-clamp-2 text-sm text-secondary" data-share-description></span>
+        </div>
+      </article>
+    </template>
+    </blog-preview>
   </main>
 </Edit>
 
 <script>
-  import { startPreview } from '../../components/blog/preview'
-  const root = document.querySelector<HTMLElement>('#blog-preview')
-  if (root) startPreview(root)
+  import { BlogPreview } from '../../components/blog/preview'
+  if (!customElements.get('blog-preview')) customElements.define('blog-preview', BlogPreview)
 </script>

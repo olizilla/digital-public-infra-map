@@ -246,7 +246,16 @@ jobs:
             git ls-files -z -- "public/blog/${slug}" | while IFS= read -r -d '' tracked; do
               if printf '%s\n' "$tracked" | grep -Eqx "$img"; then git rm --quiet -- "$tracked"; fi
             done
-            while IFS= read -r file; do mkdir -p -- "$(dirname -- "$file")"; cp -- "$OUT/$file" "$file"; done <<< "$files"
+            # nothing on the branch may be a symlink on the way to a post's file, or the copy would write through it (D98)
+            while IFS= read -r file; do
+              path=""
+              IFS=/ read -r -a parts <<< "$file"
+              for part in "${parts[@]}"; do
+                path="${path:+$path/}$part"
+                [ ! -L "$path" ] || refuse "On the branch, \`${path}\` is a symbolic link, so nothing was changed. Remove it from the branch, then comment \`/update\`."
+              done
+              mkdir -p -- "$(dirname -- "$file")"; cp -- "$OUT/$file" "$file"
+            done <<< "$files"
             git add --all -- "src/pages/blog/${slug}.md"
             if [ -d "public/blog/${slug}" ]; then git add --all -- "public/blog/${slug}"; fi
             [ -z "$(git status --porcelain --untracked-files=all | grep -v '^[AMTD]  ' || true)" ] || { echo "More changed than the post:"; git status --porcelain --untracked-files=all; exit 1; }

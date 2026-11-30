@@ -29,12 +29,27 @@ function headingIds () {
   }
 }
 
+// ids are allowed, for headings and footnotes, but the sanitiser prefixes every one with `user-content-` (its default), so a doc
+// can't make an id or name that clobbers the page's own (a DOM-clobbering guard). remark-rehype is told to add no prefix itself,
+// so footnotes aren't prefixed twice, and inPageLinks prefixes the post's own #links to match (as GitHub does)
+const PREFIX = 'user-content-'
 const SCHEMA = {
   ...defaultSchema,
   attributes: { ...defaultSchema.attributes, '*': [...(defaultSchema.attributes?.['*'] ?? []), 'id'] },
   protocols: { ...defaultSchema.protocols, src: ['http', 'https', 'blob'] },
-  clobber: [],
-  clobberPrefix: ''
+  clobberPrefix: PREFIX
+}
+
+/** The post's own #links, after the sanitiser, pointing at the prefixed ids */
+function inPageLinks () {
+  return (tree: { children?: unknown[] }) => {
+    const visit = (node: { type?: string, tagName?: string, properties?: Record<string, unknown>, children?: unknown[] }) => {
+      const href = node.properties?.href
+      if (node.type === 'element' && node.tagName === 'a' && typeof href === 'string' && href.startsWith('#') && !href.startsWith(`#${PREFIX}`)) node.properties!.href = `#${PREFIX}${href.slice(1)}`
+      for (const child of node.children ?? []) visit(child as typeof node)
+    }
+    visit(tree)
+  }
 }
 
 /** The HTML of a post's Markdown (its body, with no title), safe to put in the page */
@@ -43,9 +58,10 @@ export async function renderPost (markdown: string): Promise<string> {
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkSmartypants)
-    .use(remarkRehype)
+    .use(remarkRehype, { clobberPrefix: '' })
     .use(headingIds as never)
     .use(rehypeSanitize, SCHEMA as never)
+    .use(inPageLinks as never)
     .use(rehypeStringify)
     .process(markdown)
   return String(file)

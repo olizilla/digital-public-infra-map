@@ -662,7 +662,13 @@ test('preview: the form’s problems, and the link to the prefilled issue form',
 
 test('preview: the Markdown is rendered as the site does, and nothing in it runs', async () => {
   const html = await renderPost('## A section\n\nText with “quotes”, a footnote[^1], and ![Alt](blob:http://localhost:4323/abc).\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n[^1]: The note.\n')
-  assert.match(html, /<h2 id="a-section">A section<\/h2>/)
+  // every id is prefixed, so a doc can't clobber the page's own names, and the post's #links follow (D98)
+  assert.match(html, /<h2 id="user-content-a-section">A section<\/h2>/)
+  assert.match(html, /href="#user-content-fn-1" id="user-content-fnref-1"/)
+  assert.match(html, /id="user-content-fn-1"/)
+  const clobber = await renderPost('## body\n\n## constructor\n\n[back](#body)\n')
+  assert.doesNotMatch(clobber, /id="(body|constructor)"/)
+  assert.match(clobber, /id="user-content-body"[\s\S]*href="#user-content-body"/)
   assert.match(html, /<img src="blob:http:\/\/localhost:4323\/abc" alt="Alt">/)
   assert.match(html, /<table>/)
   assert.match(html, /<section data-footnotes class="footnotes">/)
@@ -889,6 +895,30 @@ test('the push step: the branch must be this post’s: not there before a first 
   const missing = await world().step(sample(), { existing: '5' })
   assert.match(missing.outputs.problem, /pull request is #5, but its branch blog-k3f9 is missing/)
   assert.equal(missing.status, 0)
+})
+
+test('the push step: a symbolic link on the way to the post’s files is refused before anything is written through it (D98)', { skip: !tools }, async () => {
+  for (const [label, link, target] of [
+    ['the images’ folder', `public/blog/${SLUG_}`, '../../src'],
+    ['the post’s file', `src/pages/blog/${SLUG_}.md`, '../../../package.json']
+  ] as const) {
+    const w = world()
+    assert.equal((await w.step(sample())).status, 0)
+    // a person replaces the path with a symbolic link, on the branch
+    const clone = path.join(w.dir, `symlink-${label.length}`)
+    git(w.dir, 'clone', '--quiet', '--branch', 'blog-k3f9', w.origin, clone)
+    fs.rmSync(path.join(clone, link), { recursive: true, force: true })
+    fs.symlinkSync(target, path.join(clone, link))
+    git(clone, 'add', '-A')
+    spawnSync('git', ['-c', 'user.name=Someone', '-c', 'user.email=someone@example.org', 'commit', '--quiet', '-m', 'a link'], { cwd: clone, encoding: 'utf8' })
+    git(clone, 'push', '--quiet', 'origin', 'HEAD:refs/heads/blog-k3f9')
+    const before = w.tip()
+    const update = await w.step(shorter(), { existing: '5' })
+    assert.equal(update.status, 0, `${label}: ${update.log}`)
+    assert.match(update.outputs.problem ?? '', new RegExp(`\`${link.replace(/[.]/g, '\\.')}\` is a symbolic link`), label)
+    assert.equal(update.outputs.pushed, undefined, label)
+    assert.equal(w.tip(), before, `${label}: nothing pushed`)
+  }
 })
 
 test('the push step: a diff outside the post and its images is refused, and nothing is pushed', { skip: !tools }, async () => {

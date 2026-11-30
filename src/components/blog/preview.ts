@@ -4,6 +4,10 @@
 // index (the index's own entry markup, src/components/InsightEntry.astro, filled in here) and when its link is shared (the tags
 // src/layouts/Layout.astro writes: the title with the site's name, the description, the site's default image). Nothing from the doc is put in the page as HTML except the post itself, rendered from the
 // Markdown the import would write and sanitized once more (src/BlogRender.ts); the notes, the title and the other text are set as text.
+// It is a custom element, <blog-preview>, as Astro's guide to scripts has it for a page's own interactivity: connected, it takes the form and the
+// parts of the page it is wrapped around and sets listeners; disconnected, it aborts what is running, lets go of every listener and picture
+// and puts the page back as it was before a doc. The post's header, the index entry and the share card are cloned from the <template>s that
+// Astro renders from the real components (PostHeader, InsightEntry, and the share card's markup), a fresh copy for each time they are drawn.
 import { docIdFrom, LIMITS, noteParts, oneLine, parseAuthors, parseDate, Refusal, slugify } from '../../BlogDoc'
 import { excerpt } from '../../Excerpt'
 import { fetchDocxInBrowser, fieldProblems, issueUrl, PreviewProblem, type Fields } from '../../BlogPreview'
@@ -22,18 +26,42 @@ const INDEX_CHARS = 300
 const SHARE_CHARS = 160
 const SITE_DESCRIPTION = 'The first global investigation of digital public infrastructure.'
 
-export function startPreview (root: HTMLElement) {
+/** the element <blog-preview> on /blog/new/ (src/pages/blog/new.astro), which gives it the build's `data-taken` (the addresses that are taken, as JSON), `data-repository` and `data-site` */
+export class BlogPreview extends HTMLElement {
+  private stop?: () => void
+
+  connectedCallback () {
+    this.stop = startPreview(this)
+  }
+
+  disconnectedCallback () {
+    this.stop?.()
+    this.stop = undefined
+  }
+}
+
+/** Takes the page's form and preview, and returns what lets go of them: it aborts a fetch, clears the timer, removes the listeners, revokes the pictures' URLs and shows the example again */
+function startPreview (root: HTMLElement): () => void {
+  // every listener is added with this signal, so that one abort removes them all, and a second connection doesn't add to the first's
+  const listeners = new AbortController()
+  const { signal } = listeners
   const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!
   const form = $<HTMLFormElement>('form#blog')
   const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement
-  const { taken, repository, site } = JSON.parse(document.querySelector('#blog-data')!.textContent!) as { taken: string[], repository: string, site: string }
+  const taken = JSON.parse(root.dataset.taken ?? '[]') as string[]
+  const repository = root.dataset.repository ?? ''
+  const site = root.dataset.site ?? ''
+  /** a fresh copy of what Astro rendered in a <template> of the element */
+  const clone = (name: string) => (root.querySelector<HTMLTemplateElement>(`template[data-template="${name}"]`)!.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement
   const el = {
-    status: $('[data-status]'), problem: $('[data-problem]'), notes: $<HTMLDetailsElement>('[data-notes]'), badge: $('[data-badge]'), facts: $('[data-facts]'),
+    status: $('[data-status]'), detailsBody: $('[data-details-body]'), problem: $('[data-problem]'), notes: $<HTMLDetailsElement>('[data-notes]'), badge: $('[data-badge]'), facts: $('[data-facts]'),
     todoBox: $('[data-todo-box]'), todoList: $('[data-todo-list]'),
-    index: $('[data-index-card]'), share: $('[data-share-card]'), descriptionHint: $('[data-description-hint]'),
+    indexSlot: $('[data-index-slot]'), shareSlot: $('[data-share-slot]'), descriptionHint: $('[data-description-hint]'),
     post: $('[data-post]'), example: $('[data-example]'), exampleDate: $('[data-example-date]'), exampleAuthors: $('[data-example-authors]'), body: $('[data-body]'), markdown: $('[data-markdown]'), markdownText: $<HTMLTextAreaElement>('[data-markdown-text]'),
     refresh: $<HTMLButtonElement>('[data-refresh]'), issue: $<HTMLAnchorElement>('a[data-issue]'), issueHint: $('[data-issue-hint]')
   }
+  /** the copies drawn for the post shown: its header, its entry in the index, its share card */
+  let view: { head: HTMLElement, index: HTMLElement, share: HTMLElement } | undefined
   const issueHint = el.issueHint.textContent!
   /** "Send to GitHub" was clicked since the form last changed: the hint then says what happens next */
   let sent = false
@@ -47,23 +75,11 @@ export function startPreview (root: HTMLElement) {
   let running: AbortController | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  /** the status line; after a doc has loaded it says where the preview is, in the one-column layout, where the form is above it (and not by an anchor, whose # would replace the form's) */
-  const setStatus = (line: string, pointer = false) => {
-    el.status.textContent = line
-    if (!pointer || !line) return
-    const link = document.createElement('a')
-    link.href = '#preview-details'
-    link.className = 'ul whitespace-nowrap wide:hidden'
-    link.textContent = 'See the preview ↓'
-    link.addEventListener('click', event => {
-      event.preventDefault()
-      el.notes.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
-    el.status.append(' ', link)
-  }
+  /** the status line, the first line of the Preview details: what is happening, then the time of the preview */
+  const setStatus = (line: string) => { el.status.textContent = line }
   const problem = (text?: string) => { el.problem.hidden = !text; el.problem.textContent = text ?? '' }
   const errorLine = (name: string, text?: string) => { $(`[data-error="${name}"]`).textContent = text ?? '' }
-  const text = (selector: string, value: string, root: ParentNode = el.post) => { const target = root.querySelector(selector); if (target) target.textContent = value }
+  const text = (selector: string, value: string, root: ParentNode) => { const target = root.querySelector(selector); if (target) target.textContent = value }
 
   // the form in the address's #, for sharing a preview as a link: #doc=<the doc's id>&authors=…&date=…&description=…. The # is
   // never sent to a server, so the names stay out of logs. It's rewritten as the form changes, without adding to the history
@@ -153,13 +169,13 @@ export function startPreview (root: HTMLElement) {
     el.exampleDate.setAttribute('datetime', exampleDate)
     el.exampleDate.textContent = formatDate(exampleDate)
     el.exampleAuthors.textContent = authorsOf(f).join(', ') || (form.elements.namedItem('authors') as HTMLInputElement).placeholder
-    if (!shown) return
+    if (!shown || !view) return
     const authors = authorsOf(f)
     const date = dateOf(f) ?? today()
     const description = oneLine(f.description, LIMITS.descriptionChars)
-    const names = el.post.querySelector<HTMLElement>('.paper-authors')
+    const names = view.head.querySelector<HTMLElement>('.paper-authors')
     if (names) { names.textContent = authors.join(', '); names.hidden = !authors.length }
-    const time = el.post.querySelector('time')
+    const time = view.head.querySelector('time')
     if (time) { time.setAttribute('datetime', date); time.textContent = formatDate(date) }
     el.markdownText.value = shown.file(f)
 
@@ -174,19 +190,19 @@ export function startPreview (root: HTMLElement) {
 
     // the entry the index shows: its own markup, with this post's words; without a description, the post's first paragraph, cut
     const indexText = description || excerpt(shown.body, INDEX_CHARS)
-    text('[data-index-year]', date.slice(0, 4), el.index)
-    text('.ins-meta time', formatDate(date, true), el.index)
-    el.index.querySelector('.ins-meta time')?.setAttribute('datetime', date)
-    text('h3 a', shown.title, el.index)
-    const authorsLine = el.index.querySelector<HTMLElement>('.ins-authors')
+    text('[data-index-year]', date.slice(0, 4), view.index)
+    text('.ins-meta time', formatDate(date, true), view.index)
+    view.index.querySelector('.ins-meta time')?.setAttribute('datetime', date)
+    text('h3 a', shown.title, view.index)
+    const authorsLine = view.index.querySelector<HTMLElement>('.ins-authors')
     if (authorsLine) { authorsLine.textContent = authors.join(', '); authorsLine.hidden = !authors.length }
-    const desc = el.index.querySelector<HTMLElement>('.ins-desc')
+    const desc = view.index.querySelector<HTMLElement>('.ins-desc')
     if (desc) { desc.textContent = indexText; desc.hidden = !indexText }
 
     // the share card: the tags Layout.astro writes for a post (the title with the site's name, the description or the first paragraph cut at 160, the site's image)
-    text('[data-share-domain]', new URL(site).host, el.share)
-    text('[data-share-title]', `${shown.title} - DPI Map`, el.share)
-    text('[data-share-description]', description || excerpt(shown.body, SHARE_CHARS) || SITE_DESCRIPTION, el.share)
+    text('[data-share-domain]', new URL(site).host, view.share)
+    text('[data-share-title]', `${shown.title} - DPI Map`, view.share)
+    text('[data-share-description]', description || excerpt(shown.body, SHARE_CHARS) || SITE_DESCRIPTION, view.share)
     el.descriptionHint.textContent = description ? '' : 'There is no description, so the index and the share card use the post’s first paragraph, cut. A description written for them reads better: add one in the form.'
   }
 
@@ -197,7 +213,13 @@ export function startPreview (root: HTMLElement) {
     const urls = new Map(converted.pictures.map(picture => [picture.name, URL.createObjectURL(new Blob([picture.bytes as BlobPart], { type: picture.type }))]))
     const slug = slugify(converted.title, 'post')
     el.body.innerHTML = await renderPost(toMarkdown(converted, name => urls.get(name)!))
-    el.post.querySelector('h1')!.textContent = converted.title
+    // a fresh copy of the post's header, of the index entry and of the share card, in place of the last ones; update() fills them in
+    view = { head: clone('post-head'), index: clone('index-card'), share: clone('share-card') }
+    view.head.querySelector('h1')!.textContent = converted.title
+    el.post.querySelector('.post-head')?.remove()
+    el.post.prepend(view.head)
+    el.indexSlot.replaceChildren(view.index)
+    el.shareSlot.replaceChildren(view.share)
     // the post's file, from the same code that writes it: the frontmatter from the form's fields (today's date if there is none), then the body
     const body = toMarkdown(converted, name => `/blog/${slug}/${name}`)
     shown = {
@@ -212,6 +234,7 @@ export function startPreview (root: HTMLElement) {
     el.todoBox.hidden = todo.length === 0
     el.badge.textContent = todo.length ? `${todo.length} to do` : 'Ready'
     el.badge.className = 'rounded-md border px-2 py-px text-xs font-semibold ' + (todo.length ? 'border-wip-line bg-wip text-amber-900' : 'border-yes-line bg-yes text-green-900')
+    el.detailsBody.hidden = false
     el.notes.hidden = false
     el.notes.open = todo.length > 0
     el.post.hidden = false
@@ -236,8 +259,15 @@ export function startPreview (root: HTMLElement) {
     el.refresh.disabled = true
     el.refresh.querySelector('svg')!.classList.add('animate-spin')
     problem()
+    // the details are the place for what is happening: open, with a quiet badge, and what was shown before dimmed (nothing of it, the first time)
+    el.notes.hidden = false
+    el.notes.open = true
+    el.badge.textContent = 'Loading…'
+    el.badge.className = 'rounded-md border border-line bg-zinc-50 px-2 py-px text-xs font-semibold text-muted'
+    el.detailsBody.hidden = !shown
     setStatus('Fetching the doc from Google…')
     el.post.style.opacity = '.5'
+    el.detailsBody.style.opacity = '.5'
     try {
       const bytes = await fetchDocxInBrowser(id, { signal: running.signal })
       if (mine !== generation) return
@@ -246,7 +276,7 @@ export function startPreview (root: HTMLElement) {
       const converted = await lib.convertDocx(bytes)
       if (mine !== generation) return
       await draw(converted, lib, renderPost)
-      setStatus(`The preview of the doc as it is now, ${new Date().toLocaleTimeString('en-GB')}. Edit the doc and refresh to see changes.`, true)
+      setStatus(`Preview shows the doc as of ${new Date().toLocaleTimeString('en-GB')}. Edit the doc and refresh to see changes.`)
     } catch (error) {
       if (mine !== generation || (error as PreviewProblem).kind === 'cancelled') return
       for (const url of shown?.urls ?? []) URL.revokeObjectURL(url)
@@ -260,7 +290,7 @@ export function startPreview (root: HTMLElement) {
       problem(error instanceof Refusal ? error.message : 'The doc couldn’t be converted here. You can still open the issue, which converts it again, and says what went wrong.')
       update()
     } finally {
-      if (mine === generation) { el.refresh.disabled = false; el.refresh.querySelector('svg')!.classList.remove('animate-spin'); el.post.style.opacity = '' }
+      if (mine === generation) { el.refresh.disabled = false; el.refresh.querySelector('svg')!.classList.remove('animate-spin'); el.post.style.opacity = ''; el.detailsBody.style.opacity = '' }
     }
   }
 
@@ -274,9 +304,23 @@ export function startPreview (root: HTMLElement) {
     const f = fields()
     try { docIdFrom(f.doc) } catch { return }
     timer = setTimeout(load, (event as InputEvent).inputType === 'insertFromPaste' ? 0 : 700)
-  })
-  form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(timer); void load() })
-  el.refresh.addEventListener('click', () => { clearTimeout(timer); void load() })
+  }, { signal })
+  form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(timer); void load() }, { signal })
+  el.refresh.addEventListener('click', () => { clearTimeout(timer); void load() }, { signal })
+  // the post's own #links (footnotes, headings) scroll to their target without changing the address, whose # holds the form
+  // for sharing (and the ids' user-content- prefix, src/BlogRender.ts, never shows in the address bar)
+  el.body.addEventListener('click', event => {
+    const link = (event.target as Element).closest?.('a[href^="#"]')
+    if (!link || !el.body.contains(link)) return
+    event.preventDefault()
+    let id = link.getAttribute('href')!.slice(1)
+    try { id = decodeURIComponent(id) } catch { /* left as it is */ }
+    const target = el.body.querySelector<HTMLElement>(`#${CSS.escape(id)}`)
+    if (!target) return
+    target.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+    target.focus({ preventScroll: true })
+  }, { signal })
   el.issue.addEventListener('click', event => {
     if (el.issue.getAttribute('aria-disabled') !== 'true') {
       sent = true
@@ -288,7 +332,7 @@ export function startPreview (root: HTMLElement) {
       if (!f.doc.trim() || problems.doc) errorLine('doc', problems.doc ?? 'Paste the link to the Google Doc.')
       if (!f.authors.trim() || problems.authors) errorLine('authors', problems.authors ?? 'Add at least one author.')
     }
-  })
+  }, { signal })
   // a shared link: fill the form from it and load the doc. Editing the address's # in the tab does the same
   const fromAddress = () => {
     const hasDoc = fromHash()
@@ -297,6 +341,34 @@ export function startPreview (root: HTMLElement) {
     update()
     if (hasDoc) void load()
   }
-  window.addEventListener('hashchange', fromAddress)
+  window.addEventListener('hashchange', fromAddress, { signal })
   fromAddress()
+
+  return () => {
+    listeners.abort()
+    clearTimeout(timer)
+    running?.abort()
+    generation++
+    for (const url of shown?.urls ?? []) URL.revokeObjectURL(url)
+    // as before a doc: the example, and nothing of the last post; the form keeps what was typed, and the address's # it was kept in loads it again if the element is connected again
+    shown = undefined
+    view = undefined
+    unreachable = false
+    sent = false
+    el.body.replaceChildren()
+    el.post.querySelector('.post-head')?.remove()
+    el.indexSlot.replaceChildren()
+    el.shareSlot.replaceChildren()
+    el.post.hidden = true
+    el.notes.hidden = true
+    el.markdown.hidden = true
+    el.example.hidden = false
+    el.status.textContent = ''
+    problem()
+    el.refresh.disabled = false
+    el.refresh.querySelector('svg')?.classList.remove('animate-spin')
+    el.post.style.opacity = ''
+    el.detailsBody.style.opacity = ''
+    el.detailsBody.hidden = false
+  }
 }
