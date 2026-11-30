@@ -13,6 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import Edit from '../../layouts/Edit.astro'
+import PageHeader from '../../components/PageHeader.astro'
 import PostHeader from '../../components/PostHeader.astro'
 import InsightEntry from '../../components/InsightEntry.astro'
 import { formatDate, HOME, type Insight } from '../../Insights'
@@ -34,64 +35,67 @@ const site = (Astro.site ?? new URL('https://dpimap.org')).origin
 const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`
 // the fields' placeholders, which the example post shows until the fields are filled in (src/components/blog/preview.ts)
 const placeholders = { authors: 'Ada Lovelace, Grace Hopper', date: '2026-12-01' }
+// the form's steps: a hairline between them across the card, and a heading whose number has a fixed width, so the titles line up
+const stepClass = 'grid gap-2 px-4 pt-3.5 pb-4 border-t border-line first:border-t-0'
+const stepTitleClass = 'flex text-sm leading-5 font-semibold text-ink'
+const stepNumberClass = 'w-5 flex-none font-semibold text-muted'
 ---
 
-<Edit title="Preview a blog post">
+<Edit title="Add a blog post">
   <main class="page">
-    <header class="page-header pb-5!">
-      <p class="page-crumbs"><a href="/blog/">Insights</a><span class="sep px-1">›</span>Preview a blog post</p>
-      <h1 class="page-title page-h1">Preview a blog post</h1>
-      <aside class="callout max-w-[44rem]">Write the post in a Google Doc, share it as “Anyone with the link can view”. Paste its link below and your browser will fetch it and show how it will look as a blog post. Fix any issues by editing the doc and refreshing the preview. When it’s ready, click Send to GitHub.</aside>
-    </header>
+    <PageHeader crumbs={[{ label: 'Insights', href: '/blog/' }]} title="Add a blog post" lede="Write your post in a Google Doc, check how it will look here, then send it to the team on GitHub." />
 
     <noscript><p class="callout max-w-[44rem]">This page needs JavaScript to fetch and convert the doc. You can still <a class="ul" href={`${repository}/issues/new?template=blog-post.yml`} target="_blank" rel="noopener">open the issue form</a>.</p></noscript>
 
     <blog-preview class="block" data-taken={JSON.stringify(taken)} data-repository={repository} data-site={site}>
     <div class="grid gap-8 wide:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] items-start" id="blog-preview">
-      <section class="side-card bg-white wide:sticky wide:top-4" aria-label="The post">
-        <form class="side-body grid gap-3 bg-white" id="blog" novalidate autocomplete="off">
-          <label class="grid gap-1">
-            <span class={labelClass}>Link to the Google Doc<span class={noteClass}>required</span></span>
-            <span class="relative block">
-              <input class:list={[inputClass, 'pr-10']} type="text" name="doc" inputmode="url" spellcheck="false" autocomplete="off" autofocus
-                placeholder="https://docs.google.com/document/d/…/edit" aria-describedby="doc-error doc-hint" />
-              <button type="button" class="absolute right-1 top-1/2 -translate-y-1/2 grid size-7 place-items-center rounded text-muted hover:text-ink hover:bg-zinc-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-300"
-                aria-label="Refresh the preview" title="Refresh the preview" data-refresh>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5" aria-hidden="true" data-refresh-icon>
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                </svg>
-              </button>
-            </span>
-            <span class="min-h-4.5 text-xs leading-4.5">
-              <span class:list={[errorLineClass, 'peer block empty:hidden']} id="doc-error" data-error="doc" role="status"></span>
-              <span class="block text-muted peer-[:not(:empty)]:hidden" id="doc-hint">Shared as “Anyone with the link can view”.</span>
-            </span>
-          </label>
-          <label class="grid gap-1">
-            <span class={labelClass}>Author name(s)<span class={noteClass}>required</span></span>
-            <input class={inputClass} type="text" name="authors" autocomplete="off" placeholder={placeholders.authors} aria-describedby="authors-error authors-hint" />
-            <span class="min-h-4.5 text-xs leading-4.5">
-              <span class:list={[errorLineClass, 'peer block empty:hidden']} id="authors-error" data-error="authors" role="status"></span>
-              <span class="block text-muted peer-[:not(:empty)]:hidden" id="authors-hint">Separate names with commas.</span>
-            </span>
-          </label>
-          <label class="grid gap-1">
-            <span class={labelClass}>Publish date<span class={noteClass}>optional</span></span>
-            <input class={inputClass} type="text" name="date" autocomplete="off" placeholder={placeholders.date} aria-describedby="date-error date-hint" />
-            <span class="min-h-4.5 text-xs leading-4.5">
+      <!-- the form is the steps: each a numbered heading, a hairline between them. A field's error shows under it only when there is one -->
+      <section class="side-card shadow-none bg-white wide:sticky wide:top-4" aria-label="The post">
+        <form class="grid bg-white" id="blog" novalidate autocomplete="off">
+          <section class={stepClass} aria-labelledby="step-doc">
+            <h2 class={stepTitleClass} id="step-doc"><span class={stepNumberClass}>1</span>Share your Google Doc</h2>
+            <p class="text-ui text-secondary">Set sharing to “Anyone with the link can view”, then paste its link.</p>
+            <label class="grid gap-1">
+              <span class="sr-only">Link to the Google Doc</span>
+              <span class="relative block">
+                <input class:list={[inputClass, 'pr-10']} type="text" name="doc" inputmode="url" spellcheck="false" autocomplete="off" autofocus
+                  placeholder="https://docs.google.com/document/d/…/edit" aria-describedby="doc-error" />
+                <button type="button" class="absolute right-1 top-1/2 -translate-y-1/2 grid size-7 place-items-center rounded text-muted hover:text-ink hover:bg-zinc-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-300"
+                  aria-label="Refresh the preview" title="Refresh the preview" data-refresh>
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5" aria-hidden="true" data-refresh-icon>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                  </svg>
+                </button>
+              </span>
+              <span class:list={[errorLineClass, 'block empty:hidden']} id="doc-error" data-error="doc" role="status"></span>
+            </label>
+          </section>
+          <section class:list={[stepClass, 'gap-3!']} aria-labelledby="step-about">
+            <h2 class={stepTitleClass} id="step-about"><span class={stepNumberClass}>2</span>About the post</h2>
+            <label class="grid gap-1">
+              <span class={labelClass}>Author name(s)</span>
+              <input class={inputClass} type="text" name="authors" autocomplete="off" placeholder={placeholders.authors} aria-describedby="authors-error" />
+              <span class:list={[errorLineClass, 'block empty:hidden']} id="authors-error" data-error="authors" role="status"></span>
+            </label>
+            <label class="grid gap-1">
+              <span class={labelClass}>Publish date<span class={noteClass}>(optional)</span></span>
+              <input class={inputClass} type="text" name="date" autocomplete="off" placeholder={placeholders.date} aria-describedby="date-error date-hint" />
               <span class:list={[errorLineClass, 'peer block empty:hidden']} id="date-error" data-error="date" role="status"></span>
-              <span class="block text-muted peer-[:not(:empty)]:hidden" id="date-hint">Empty: the day the pull request opens.</span>
-            </span>
-          </label>
-          <label class="grid gap-1">
-            <span class={labelClass}>Description<span class={noteClass}>optional</span></span>
-            <input class={inputClass} type="text" name="description" autocomplete="off" placeholder="One line about the post" aria-describedby="description-hint" />
-            <span class="min-h-4.5 text-xs leading-4.5"><span class="block text-muted" id="description-hint">Shown in the blog index and link previews.</span></span>
-          </label>
-          <div class="grid">
-            <a class:list={['button-blue text-center', 'aria-disabled:bg-zinc-200 aria-disabled:text-muted aria-disabled:pointer-events-none']} href={`${repository}/issues/new?template=blog-post.yml`} target="_blank" rel="noopener" aria-disabled="true" data-issue>Send to GitHub</a>
-          </div>
-          <div class="text-xs leading-4.5 text-muted" data-issue-hint>Once the doc has loaded and the authors are filled in, this opens the issue form in a new tab with them filled in. You need a GitHub account with write access to submit it.</div>
+              <span class="block text-xs leading-4.5 text-muted peer-[:not(:empty)]:hidden" id="date-hint">Empty: the day the pull request opens.</span>
+            </label>
+            <label class="grid gap-1">
+              <span class={labelClass}>Description<span class={noteClass}>(optional)</span></span>
+              <input class={inputClass} type="text" name="description" autocomplete="off" placeholder="One line about the post" aria-describedby="description-hint" />
+              <span class="block text-xs leading-4.5 text-muted" id="description-hint">Shown in the blog index and link previews.</span>
+            </label>
+          </section>
+          <section class={stepClass} aria-labelledby="step-send">
+            <h2 class={stepTitleClass} id="step-send"><span class={stepNumberClass}>3</span>Send it for review</h2>
+            <!-- disabled until there is a doc and authors (src/components/blog/preview.ts): the same blue, faded, but still focusable and
+                 pressable, as a button that shows what is missing -->
+            <a class="button-blue block text-center aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-blue-500" href={`${repository}/issues/new?template=blog-post.yml`} target="_blank" rel="noopener" aria-disabled="true" data-issue>Send to GitHub</a>
+            <div class="text-xs leading-4.5 text-muted" data-issue-hint>Paste the doc’s link and add the authors first.</div>
+          </section>
         </form>
       </section>
 
@@ -128,7 +132,7 @@ const placeholders = { authors: 'Ada Lovelace, Grace Hopper', date: '2026-12-01'
              saying how each part of a doc becomes part of the post -->
         <article class="post relative max-w-2xl rounded-xl border-2 border-dashed border-line px-5 pt-4 pb-6" aria-labelledby="example-title" data-example>
           <!-- <p class="mb-2"><span class="rounded-md border border-line bg-zinc-50 px-2 py-px text-xs font-semibold text-secondary">Example</span></p> -->
-          <!-- muted, apart from the one thing to learn: the Heading 1 menu path, set apart in a soft yellow (not the callout's teal, which the page's own note uses) -->
+          <!-- muted, apart from the one thing to learn: the Heading 1 menu path, set apart in a soft yellow (not the callout's teal, which is for warnings like the <noscript> note) -->
           <header class="post-head opacity-60">
             <h2 class="page-title page-h1" id="example-title">Blog post preview</h2>
             <p class="post-meta"><span class="ins-kind" data-kind="post">Post</span><span aria-hidden="true">·</span><time datetime={placeholders.date} data-example-date>{formatDate(placeholders.date)}</time></p>

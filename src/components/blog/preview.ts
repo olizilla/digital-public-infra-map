@@ -62,7 +62,8 @@ function startPreview (root: HTMLElement): () => void {
   }
   /** the copies drawn for the post shown: its header, its entry in the index, its share card */
   let view: { head: HTMLElement, index: HTMLElement, share: HTMLElement } | undefined
-  const issueHint = el.issueHint.textContent!
+  /** the note under "Send to GitHub" while it can be used */
+  const READY_HINT = 'Opens a GitHub issue in a new tab, filled in from the doc. You need write access to the repository.'
   /** "Send to GitHub" was clicked since the form last changed: the hint then says what happens next */
   let sent = false
   const fields = (): Fields => ({ doc: input('doc').value, authors: input('authors').value, date: input('date').value, description: input('description').value })
@@ -131,6 +132,18 @@ function startPreview (root: HTMLElement): () => void {
     }
   }
 
+  /** what is missing before "Send to GitHub" can be used, one line: "Paste the doc’s link and add the authors first." */
+  const missingHint = (f: Fields) => {
+    const problems = fieldProblems(f)
+    const todo: string[] = []
+    // no doc yet: none pasted, or it is loading, or it couldn't be converted (the problem above says why)
+    if (!shown && !unreachable) todo.push(!f.doc.trim() || problems.doc ? 'paste the doc’s link' : el.problem.hidden ? 'wait for the doc to load' : 'fix the doc')
+    if (!f.authors.trim()) todo.push('add the authors'); else if (problems.authors) todo.push('fix the authors')
+    if (problems.date) todo.push('fix the date')
+    const list = todo.length > 1 ? `${todo.slice(0, -1).join(', ')} and ${todo.at(-1)}` : todo[0] ?? 'fill in the form'
+    return `${list[0].toUpperCase()}${list.slice(1)} first.`
+  }
+
   /** what happens after the issue form is submitted, in order */
   function steps () {
     const ol = document.createElement('ol')
@@ -158,11 +171,13 @@ function startPreview (root: HTMLElement): () => void {
     for (const name of ['doc', 'authors', 'date'] as const) errorLine(name, problems[name])
     const url = shown || unreachable ? issueUrl(repository, f, shown?.title) : undefined
     if (url) {
-      el.issue.href = url; el.issue.setAttribute('aria-disabled', 'false')
-      if (sent) steps(); else el.issueHint.textContent = 'Opens the issue form in a new tab with these filled in. You need a GitHub account with write access to submit it.'
+      el.issue.href = url; el.issue.setAttribute('aria-disabled', 'false'); el.issue.removeAttribute('role'); el.issue.removeAttribute('tabindex')
+      if (sent) steps(); else el.issueHint.textContent = READY_HINT
     } else {
       sent = false
-      el.issue.removeAttribute('href'); el.issue.setAttribute('aria-disabled', 'true'); el.issueHint.textContent = issueHint
+      // without an href a link can't be focused or pressed: a button, then, still in the tab order, that shows what is missing
+      el.issue.removeAttribute('href'); el.issue.setAttribute('aria-disabled', 'true'); el.issue.setAttribute('role', 'button'); el.issue.tabIndex = 0
+      el.issueHint.textContent = missingHint(f)
     }
     // the example post, until a doc is shown: the fields as typed, or their placeholders
     const exampleDate = dateOf(f) ?? (form.elements.namedItem('date') as HTMLInputElement).placeholder
@@ -266,6 +281,7 @@ function startPreview (root: HTMLElement): () => void {
     el.badge.className = 'rounded-md border border-line bg-zinc-50 px-2 py-px text-xs font-semibold text-muted'
     el.detailsBody.hidden = !shown
     setStatus('Fetching the doc from Google…')
+    update()
     el.post.style.opacity = '.5'
     el.detailsBody.style.opacity = '.5'
     try {
@@ -321,17 +337,30 @@ function startPreview (root: HTMLElement): () => void {
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
     target.focus({ preventScroll: true })
   }, { signal })
+  /** "Send to GitHub" pressed while disabled: the errors under the fields that are missing, and the first of them focused */
+  const showMissing = () => {
+    const f = fields()
+    const problems = fieldProblems(f)
+    const missing: string[] = []
+    if (!f.doc.trim() || problems.doc) { errorLine('doc', problems.doc ?? 'Paste the link to the Google Doc.'); missing.push('doc') }
+    if (!f.authors.trim() || problems.authors) { errorLine('authors', problems.authors ?? 'Add at least one author.'); missing.push('authors') }
+    if (problems.date) missing.push('date')
+    if (missing[0]) input(missing[0]).focus()
+  }
   el.issue.addEventListener('click', event => {
     if (el.issue.getAttribute('aria-disabled') !== 'true') {
       sent = true
       steps()
     } else {
       event.preventDefault()
-      const f = fields()
-      const problems = fieldProblems(f)
-      if (!f.doc.trim() || problems.doc) errorLine('doc', problems.doc ?? 'Paste the link to the Google Doc.')
-      if (!f.authors.trim() || problems.authors) errorLine('authors', problems.authors ?? 'Add at least one author.')
+      showMissing()
     }
+  }, { signal })
+  // as a button, while disabled: Enter and Space press it
+  el.issue.addEventListener('keydown', event => {
+    if (el.issue.getAttribute('aria-disabled') !== 'true' || (event.key !== 'Enter' && event.key !== ' ')) return
+    event.preventDefault()
+    showMissing()
   }, { signal })
   // a shared link: fill the form from it and load the doc. Editing the address's # in the tab does the same
   const fromAddress = () => {
