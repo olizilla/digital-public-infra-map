@@ -74,7 +74,7 @@ jobs:
     steps:
       - name: Check who it's for
         id: who
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo
@@ -131,7 +131,7 @@ jobs:
       - name: Find this issue's pull request, or choose a branch
         id: existing
         if: steps.who.outputs.ok == 'true'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const crypto = require('node:crypto')
@@ -306,7 +306,7 @@ jobs:
 
       - name: Open or update the pull request, and tell the issue
         if: steps.push.outputs.pushed == 'true'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           RESULT: ${{ runner.temp }}/import.json
           PR: ${{ steps.existing.outputs.number }}
@@ -350,7 +350,7 @@ jobs:
 
       - name: Say that nothing changed
         if: steps.push.outputs.unchanged == 'true'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR: ${{ steps.existing.outputs.number }}
         with:
@@ -361,7 +361,7 @@ jobs:
       # a refusal, from the script (its sentence has nothing from the doc in it) or from the push step's checks
       - name: Say why nothing was imported
         if: steps.convert.outputs.action == 'refuse' || steps.push.outputs.problem != ''
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           RESULT: ${{ runner.temp }}/import.json
           PROBLEM: ${{ steps.push.outputs.problem }}
@@ -375,7 +375,7 @@ jobs:
 
       - name: Say that it failed
         if: failure()
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo
