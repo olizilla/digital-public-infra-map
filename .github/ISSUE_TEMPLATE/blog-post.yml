@@ -35,7 +35,7 @@ body:
     attributes:
       label: Publish date
       description: YYYY-MM-DD, or YYYY-MM, or YYYY. If you leave it empty, the post is dated the day the pull request is opened, and you can change it there.
-      placeholder: 2026-12-01
+      placeholder: "2026-12-01"
   - type: input
     id: description
     attributes:

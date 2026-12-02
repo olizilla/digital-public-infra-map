@@ -37,6 +37,22 @@ test('the issue form: each field is the text under its heading, and "No response
   assert.equal(parseIssueForm('### Description\n\nfirst\n\n### Description\n\nsecond').description, 'first', 'the first of a repeated heading')
 })
 
+// GitHub loads issue forms with a strict YAML loader: an unquoted date such as `placeholder: 2026-12-01` loads as a Date,
+// and GitHub then refuses the whole form ("Tried to load unspecified class: Date"). Every form's values must be plain text,
+// numbers or booleans, read as the YAML 1.2 core schema reads them, with dates left as text
+test('every issue form loads in GitHub: no value is a date or anything but text, a number, a boolean, a list or a map', () => {
+  const dir = path.join(scripts, '../.github/ISSUE_TEMPLATE')
+  const bad: string[] = []
+  const walk = (value: unknown, at: string) => {
+    if (value instanceof Date) bad.push(`${at} is a date: quote it`)
+    else if (Array.isArray(value)) value.forEach((item, i) => walk(item, `${at}[${i}]`))
+    else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) walk(item, `${at}.${key}`)
+    else if (!['string', 'number', 'boolean'].includes(typeof value) && value !== null) bad.push(`${at} is a ${typeof value}`)
+  }
+  for (const file of fs.readdirSync(dir).filter(name => /\.ya?ml$/.test(name))) walk(load(fs.readFileSync(path.join(dir, file), 'utf8')), file)
+  assert.deepEqual(bad, [])
+})
+
 test('the issue form’s fields are the headings the script reads, and the workflow runs for its label', () => {
   const template = load(fs.readFileSync(path.join(scripts, '../.github/ISSUE_TEMPLATE/blog-post.yml'), 'utf8')) as any
   const fields = template.body.filter((item: any) => item.type !== 'markdown')
