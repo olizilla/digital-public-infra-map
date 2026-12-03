@@ -62,7 +62,7 @@ jobs:
       - run: npm ci
 
       - name: Gather the closer's role, the check's comment, the body's last edit and what closed it
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           CONTEXT: ${{ runner.temp }}/context.json
         with:
@@ -157,7 +157,7 @@ jobs:
 
       - name: Comment on the commit and the issue
         if: steps.push.outputs.pushed == 'true'
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           RESULT: ${{ runner.temp }}/accept.json
           SHA: ${{ steps.push.outputs.sha }}
@@ -175,7 +175,7 @@ jobs:
       # request or a commit, it only says why. Closing as not planned never gets here.
       - name: Reopen, and say why
         if: always() && steps.push.outputs.pushed != 'true' && (failure() || cancelled() || steps.accept.outputs.action == 'refuse')
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           RESULT: ${{ runner.temp }}/accept.json
           VERIFY: ${{ runner.temp }}/verify.json
