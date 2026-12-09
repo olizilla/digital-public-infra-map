@@ -1,0 +1,27 @@
+# G2G Services, Egypt
+[[changes]]
+type = "update"
+key = "dx-eg-01"
+as_of = 2026-12-09
+values.name = "Government Digital Switch (G2G Services)"  # was "G2G Services"
+reason = "Egypt's data sharing and exchange layer is recorded as Government Digital Switch (G2G)"
+sources = [
+  "https://www.oecd.org/en/publications/business-dynamics-review-of-egypt_adf24f43-en/full-report/enhancing-egyptian-data-capacity-for-business-dynamics-analysis_562dde00.html#endnote0f7b35ca7f49",
+]
+
+[[changes]]
+type = "update"
+key = "dx-eg-01"
+as_of = 2026-12-09
+values.number_of_members = "109"  # was "Not Found"
+reason = "This figure was confirmed through an interview with Egypt's MCIT on 8th December"
+sources = [
+  "https://mcit.gov.eg/en/Media_Center/Latest_News/News/117470",
+]
+
+[[changes]]
+type = "update"
+key = "dx-eg-01"
+as_of = 2026-12-09
+values.once_only_principle = "No"  # was "Yes"
+reason = "Egypt does not have a once-only policy. This was confirmed with the Egyptian MCIT on 9th December."
