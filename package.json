@@ -14,6 +14,7 @@
     "data:build": "node scripts/data-build.ts",
     "data:check": "node scripts/data-build.ts --check",
     "data:check-next": "node scripts/data-build.ts --pending",
+    "release": "node scripts/release.ts",
     "proposal:check": "node scripts/proposal-check.ts",
     "proposal:accept": "node scripts/proposal-accept.ts",
     "validate": "node scripts/validate.mjs",
