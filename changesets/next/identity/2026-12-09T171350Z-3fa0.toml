@@ -1,0 +1,118 @@
+# National digital identity, Egypt
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.claim = "Yes"  # unchanged
+reason = "No change to field; official source added."
+sources = [
+  "https://di.gov.eg/",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.feeder_documents = "Yes"  # was "NA"
+reason = "Registration is based on the national ID card (national ID number and the card's factory number) and a mobile number registered to the ID, as described on di.gov.eg. The app also scans the ID card during verification."
+sources = [
+  "https://di.gov.eg/",
+  "https://play.google.com/store/apps/details?id=gov.mcit.Egypass",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.biometrics = "Yes"  # unchanged
+reason = "No change to field; official sources added. Following the Egypt team's recommendation, the citation uses the app description's wording: users perform 'a live facial scan via the camera'. ITIDA also describes facial matching against official state databases."
+sources = [
+  "https://play.google.com/store/apps/details?id=gov.mcit.Egypass",
+  "https://itida.gov.eg/English/PressReleases/Pages/digital-egypt-remote-power-of-attorney.aspx",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.name = "Egypt Pass Digital Identity Platform"  # was "National digital identity"
+reason = "Updated to the name used on the official platform and by MCIT ('Egypt Pass'), following the Egypt team's proposal."
+sources = [
+  "https://di.gov.eg/",
+  "https://mcit.gov.eg/en/Digital_Egypt",
+  "https://egyptpass.gov.eg/en/landing.html",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.url = "https://egyptpass.gov.eg/en/landing.html"  # was "NA"
+reason = "Official URL added, as recommended by the Egypt team (8 Dec 2026), with di.gov.eg as the alternative official portal."
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.status = "Implemented"  # was "Planned/Piloted"
+reason = "Egypt's digital identity system is live for citizens. Anyone can register at di.gov.eg, and the Ministry of Communications and Information Technology's (MCIT) app is publicly available, with more than 500,000 downloads. On 8 November 2026, the Information Technology Industry Development Agency (ITIDA) reported that the system is in live use for an official service: the remote issuing of a general power of attorney for litigation."
+sources = [
+  "https://itida.gov.eg/English/PressReleases/Pages/digital-egypt-remote-power-of-attorney.aspx",
+  "https://play.google.com/store/apps/details?id=gov.mcit.Egypass",
+  "https://di.gov.eg/",
+  "https://egyptpass.gov.eg/en/landing.html",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.digital_auth = "Yes"  # unchanged
+reason = "No change to field; official sources added. The app verifies identity online, and di.gov.eg provides a single account for government services."
+sources = [
+  "https://play.google.com/store/apps/details?id=gov.mcit.Egypass",
+  "https://di.gov.eg/",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.kyc = "Not Found"  # was "NA"
+reason = "No change. In line with the Egypt team's advice (8 Dec 2026), Egypt Pass and the CBE's Digital Financial Identity framework (Haweya) are treated as separate initiatives unless an official CBE publication links them."
+sources = [
+  "https://www.cbe.org.eg/en/payment-systems-and-services/digital-financial-identity",
+  "https://www.bakermckenzie.com/en/insight/publications/2026/09/egypt-new-digital-financial-identity-system-rules-for-ekyc",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.gov_portal_auth = "Yes"  # was "NA"
+reason = "Updated based on evidence from Egypt's MCIT team: di.gov.eg provides one account for government services, and MCIT states that the Digital Egypt service channels are accessed through the citizen's Digital Identity."
+sources = [
+  "https://mcit.gov.eg/en/Digital_Egypt",
+  "https://mcit.gov.eg/en/Media_Center/Latest_News/News/117470",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.governing_entity = "Ministry of Communications and Information Technology (MCIT), with other government bodies"  # was "Ministry of Interior"
+reason = "Updated using the wording recommended by the Egypt team (8 Dec 2026): MCIT operates and publishes the platform and app, in coordination with relevant government authorities."
+sources = [
+  "https://di.gov.eg/",
+  "https://play.google.com/store/apps/details?id=gov.mcit.Egypass",
+]
+
+[[changes]]
+type = "update"
+key = "id-eg-01"
+as_of = 2026-12-09
+values.sectoral_use_cases = "Yes"  # unchanged
+reason = "No change to field. The new Remote General Litigation Power of Attorney service (justice sector, ITIDA, 8 Nov 2026) has been added as further evidence."
+sources = [
+  "https://itida.gov.eg/English/PressReleases/Pages/digital-egypt-remote-power-of-attorney.aspx",
+]
