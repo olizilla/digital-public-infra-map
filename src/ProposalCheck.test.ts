@@ -15,6 +15,11 @@ import { commitMessage } from '../scripts/proposal-accept.ts'
 import { code, COMMENT_LIMIT, commentFingerprint, MARKER, markerLine, proposalComment, tomlDetails } from '../scripts/proposal-comment.ts'
 import { evidenceProblems, ISSUE_WRAPPER, MAX_ISSUE_CHARACTERS } from './Proposal.ts'
 
+/** The current release as the check's comment names it, "6 Nov 2026", so the tests follow each release. Read from
+ * src/ReleaseFiles.ts's text: importing it needs the data build's loader for its JSON */
+const release = /export const release = '(\d{4}-\d{2}-\d{2})'/.exec(fs.readFileSync(new URL('./ReleaseFiles.ts', import.meta.url), 'utf8'))![1]
+const RELEASE = new Date(`${release}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
 const now = new Date('2026-11-15T12:00:00Z')
 /** An empty log: no pending changesets */
 const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'proposal-check-test-'))
@@ -62,7 +67,7 @@ test('a value change that flips a system’s DPI status and a country count', ()
   const text = comment(result)
   assert.match(text, /^\*\*Pix \(pay-br-01\):\*\* Status of Implementation, Implemented → Planned\/Piloted\.$/m)
   assert.match(text, new RegExp(`^Pix would no longer be DPI-like; countries with a DPI-like digital payment system, ${count.before} → ${count.after}\\.$`, 'm'))
-  assert.match(text, /<sub>Checked against the 6 Nov 2026 release with no other changes waiting for the next one\.<\/sub>/)
+  assert.match(text, new RegExp(`<sub>Checked against the ${RELEASE} release with no other changes waiting for the next one\\.</sub>`))
   // a workflow that never ran can't say so, so the comment says what closing does and what to expect
   assert.match(text, /<sub>Closing this as completed commits it for the next release, and a line naming the file appears here\. If none appears within a few minutes, reopen this and close it again\.<\/sub>\n\n<details>/)
   assert.doesNotMatch(text, /To check/)
@@ -226,7 +231,7 @@ test('old values are the live data’s: the release plus changesets/next/, and a
     assert.equal(result.pending, 1)
     assert.deepEqual(result.changes.map(c => [c.old, c.new]), [['Not Found', 'No']])
     assert.deepEqual(result.warnings, ['Cross-border payments for PesaLink was “Yes” when this was proposed, and is “Not Found” now.'])
-    assert.match(comment(result), /<sub>Checked against the 6 Nov 2026 release and the changes waiting for the next one\.<\/sub>/)
+    assert.match(comment(result), new RegExp(`<sub>Checked against the ${RELEASE} release and the changes waiting for the next one\\.</sub>`))
     // dated before the pending change, it wouldn't show
     const older = check(update('pay-ke-01', { cross_border: 'No' }, { as_of: '2026-11-12' }), log)
     assert.deepEqual(older.warnings, ['A change waiting for the next release, dated 2026-11-13, sets Cross-border payments for PesaLink to “Not Found”, so this change wouldn’t show.'])
