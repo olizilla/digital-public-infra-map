@@ -1,0 +1,190 @@
+# InstaPay/IPIN, Egypt
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.realtime_active = "Yes"  # unchanged
+reason = "IPN processes transfers in real time, 24 hours a day, 7 days a week, between all banks operating in Egypt."
+sources = [
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+  "https://english.ahram.org.eg/NewsContent/3/12/536466/Business/Economy/Egypt-central-bank-launches-new-service-allowing-i.aspx",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.cross_border = "Yes"  # unchanged
+reason = "Since December 2024, international remittances can be received instantly through IPN into Egyptian bank accounts, cards and mobile wallets. The service is inbound only."
+sources = [
+  "https://english.ahram.org.eg/NewsContent/3/12/536466/Business/Economy/Egypt-central-bank-launches-new-service-allowing-i.aspx",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.name = "Instant Payment Network (IPN)"  # was "InstaPay/IPIN"
+reason = "Egypt's instant payment system is the Instant Payment Network (IPN), launched by the Central Bank of Egypt (CBE) on 22 March 2022. InstaPay is the main app that gives users access to it."
+sources = [
+  "https://www.cbe.org.eg/en/payment-systems-and-services/instant-payment-network",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.system_type = "Cross-domain"  # unchanged
+reason = "IPN connects bank accounts, mobile wallets and Meeza prepaid cards on a single network, spanning the interbank, mobile money and card domains."
+sources = [
+  "https://www.bank-abc.com/en/CountrySites/Egypt/Ways-to-our-Bank/Pages/InstaPay.aspx",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.status = "Implemented"  # unchanged
+reason = "IPN has been live since March 2022."
+sources = [
+  "https://english.ahram.org.eg/NewsContent/3/12/536466/Business/Economy/Egypt-central-bank-launches-new-service-allowing-i.aspx",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.nonbank_participation = "Yes"  # was "No"
+reason = "IPN rules allow licensed payment service provider apps to connect directly. InstaPay, operated by the Egyptian Banks Company (EBC), a non-bank company, is the first licensed provider and a direct participant alongside 35 banks. Mobile wallet providers are not IPN participants: wallets run on Meeza Digital, a separate payment rail for mobile wallets, also operated by EBC, which is linked to IPN so that transfers can be sent between bank accounts and wallets."
+sources = [
+  "https://www.cbe.org.eg/-/media/project/cbe/listing/circulars/payments-regulations/ipn-services-regulations_en.pdf",
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+  "https://www.bank-abc.com/en/CountrySites/Egypt/Ways-to-our-Bank/Pages/InstaPay.aspx",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.interoperability_policy = "Yes"  # unchanged
+reason = "The CBE required all banks to support IPN, and its IPN rules provide for interoperable transfers across bank accounts, mobile wallets and cards."
+sources = [
+  "https://www.cbe.org.eg/-/media/project/cbe/listing/circulars/payments-regulations/ipn-services-regulations_en.pdf",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.annual_value_usd = "2024- 92.05 B"  # was "2022- 1% of GNI"
+reason = "USD 92.05 billion in calendar year 2024 (AfricaNenda, State of Inclusive Instant Payment Systems in Africa 2025)."
+sources = [
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.annual_volume = "2024- 1.56 B"  # was "NA"
+reason = "1.56 billion transactions in calendar year 2024 (AfricaNenda, State of Inclusive Instant Payment Systems in Africa 2025)."
+sources = [
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.clearing_infrastructure = "Switch"  # was "NA"
+reason = "IPN uses a centralised clearing model: transactions are switched through the platform operated by EBC for the CBE."
+sources = [
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+  "https://webberwentzel.com/News/Pages/a-national-payments-utility-the-egyptian-case-study.aspx",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.settlement_method = "DNS"  # was "NA"
+reason = "The CBE's IPN rules provide for settlement in member banks' accounts at the CBE through its real-time gross settlement (RTGS) system. Given IPN's volumes (around 2 billion transactions in 2025, against about 2.7 million RTGS operations) and 24/7 operation, IPN transactions are settled as deferred net positions rather than one by one."
+sources = [
+  "https://www.cbe.org.eg/-/media/project/cbe/listing/circulars/payments-regulations/ipn-services-regulations_en.pdf",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.operator = "Bank association/Central bank"  # was "Central bank"
+reason = "IPN is operated by the Egyptian Banks Company (EBC), which is owned by the CBE (53.8%) together with Egyptian banks. The CBE owns the system, oversees it and acts as settlement agent."
+sources = [
+  "https://www.banker.news/163625",
+  "https://webberwentzel.com/News/Pages/a-national-payments-utility-the-egyptian-case-study.aspx",
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.data_handling_rules = "Yes"  # unchanged
+reason = "Data held by banks and other CBE-supervised institutions is governed by the Central Bank and Banking System Law (No. 194 of 2020), which requires the protection of customer data, and by the data protection provisions of the IPN rules. Egypt's Personal Data Protection Law (No. 151 of 2020) excludes these institutions."
+sources = [
+  "https://resourcehub.bakermckenzie.com/en/resources/global-data-and-cyber-handbook-lite/emea/egypt/topics/key-data-and-cybersecurity-laws",
+  "https://www.cbe.org.eg/-/media/project/cbe/listing/circulars/payments-regulations/ipn-services-regulations_en.pdf",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.reporting_forum = "No"  # was "NA"
+reason = "There is no IPN-specific complaints channel; users raise failed or disputed transfers with their own bank."
+sources = [
+  "https://www.bank-abc.com/en/CountrySites/Egypt/Ways-to-our-Bank/Pages/InstaPay.aspx",
+  "https://www.egypt.hsbc.com/ways-to-bank/instant-payment-network/faqs",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.aml_law = "Yes"  # unchanged
+reason = "Egypt's Anti-Money Laundering Law (No. 80 of 2002, as amended) applies to banks and payment service providers."
+sources = [
+  "https://sherloc.unodc.org/cld/v3/sherloc/legdb/search.html?lng=en",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.qr_code = "Yes"  # was "NA"
+reason = "InstaPay added QR code transfers in July 2024, and merchants can collect payments by InstaPay QR code and request-to-pay. These payments clear through IPN."
+sources = [
+  "https://english.ahram.org.eg/NewsContentMulti/524682/Multimedia.aspx",
+  "https://developers.kashier.io/docs/accept-payments/instapay",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.transaction_cost = "0.1% of transaction value, minimum EGP 0.5, maximum EGP 20 (from 1 April 2025); merchants pay no fee"  # was "0.1% of transaction value, capped at 20 EGP ($0.39)"
+reason = "Since 1 April 2025, senders pay 0.1% of the transfer value, with a minimum of EGP 0.5 and a maximum of EGP 20. Transfers were free for the first three years, and merchants pay no fee."
+sources = [
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+  "https://www.zawya.com/en/economy/north-africa/egypt-instapay-turns-profitable-a-year-after-transfer-fee-rollout-rt18pyrt",
+]
+
+[[changes]]
+type = "update"
+key = "pay-eg-01"
+as_of = 2026-12-09
+values.transaction_types = "P2P, B2B, P2M, B2P"  # was "P2P, P2M"
+reason = "IPN supports person-to-person transfers, merchant and bill payments, business-to-business payments and salary payments."
+sources = [
+  "https://www.africanenda.org/uploads/files/siips2025/siips_2025_IPN-Egypt_CaseStudy_en.pdf",
+]
