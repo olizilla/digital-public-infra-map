@@ -9,13 +9,13 @@
 // which checks pending changesets too, read the root, as they work on the next release.
 //
 // No astro: imports, so the data build can load it in Node (scripts/site-modules.ts).
-import datapackage from '../public/data/2026-11-06/datapackage.json'
-import identity from '../public/data/2026-11-06/2026-11-06-identity.json'
-import payment from '../public/data/2026-11-06/2026-11-06-payment.json'
-import exchange from '../public/data/2026-11-06/2026-11-06-exchange.json'
+import datapackage from '../public/data/2026-12-09/datapackage.json'
+import identity from '../public/data/2026-12-09/2026-12-09-identity.json'
+import payment from '../public/data/2026-12-09/2026-12-09-payment.json'
+import exchange from '../public/data/2026-12-09/2026-12-09-exchange.json'
 import { dataset, datasetCitation } from './Citation'
 
-export const release = '2026-11-06'
+export const release = '2026-12-09'
 
 /**
  * How to cite the release, on the Data page and in the workbook, /data/latest/dpimap.xlsx, author
